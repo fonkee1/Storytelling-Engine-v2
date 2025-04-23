@@ -72,6 +72,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch stories" });
     }
   });
+  
+  // Trading Card Routes
+  
+  // GET all trading cards
+  app.get("/api/cards", async (req, res) => {
+    try {
+      const cards = await storage.getAllTradingCards();
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch trading cards" });
+    }
+  });
+  
+  // GET cards by theme
+  app.get("/api/cards/theme/:theme", async (req, res) => {
+    try {
+      const theme = req.params.theme;
+      const cards = await storage.getTradingCardsByTheme(theme);
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch cards by theme" });
+    }
+  });
+  
+  // GET random cards (for story completion rewards)
+  app.get("/api/cards/random", async (req, res) => {
+    try {
+      const count = req.query.count ? parseInt(req.query.count as string) : 3;
+      const theme = req.query.theme as string | undefined;
+      
+      const randomCards = await storage.getRandomTradingCards(count, theme);
+      res.json(randomCards);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch random cards" });
+    }
+  });
+  
+  // GET trading card by ID
+  app.get("/api/cards/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid card ID" });
+      }
+      
+      const card = await storage.getTradingCardById(id);
+      if (!card) {
+        return res.status(404).json({ message: "Card not found" });
+      }
+      
+      res.json(card);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch card" });
+    }
+  });
+  
+  // POST to add card to user collection (claim a card)
+  app.post("/api/user/:userId/cards", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+      
+      // Validate request body to make sure it has cardId
+      const { cardId, fromStoryId } = req.body;
+      if (!cardId || isNaN(parseInt(cardId))) {
+        return res.status(400).json({ message: "Invalid card ID in request body" });
+      }
+      
+      // First check if the card exists
+      const cardExists = await storage.getTradingCardById(parseInt(cardId));
+      if (!cardExists) {
+        return res.status(404).json({ message: "Card not found" });
+      }
+      
+      // Add to the user's collection
+      const userCard = await storage.addCardToUserCollection({
+        userId,
+        cardId: parseInt(cardId),
+        fromStoryId: fromStoryId ? parseInt(fromStoryId) : null
+      });
+      
+      res.status(201).json(userCard);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to add card to collection" });
+    }
+  });
+  
+  // GET user's card collection
+  app.get("/api/user/:userId/cards", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+      
+      const cards = await storage.getUserCardCollection(userId);
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch user card collection" });
+    }
+  });
 
   const httpServer = createServer(app);
 

@@ -48,3 +48,58 @@ export const storyRequestSchema = z.object({
 });
 
 export type StoryRequest = z.infer<typeof storyRequestSchema>;
+
+// Trading Card schema
+export const tradingCards = pgTable("trading_cards", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  imageUrl: text("image_url").notNull(),
+  rarity: text("rarity").notNull(),
+  cardType: text("card_type").notNull(), // saint, angel, bible_hero
+  achievements: jsonb("achievements").$type<string[]>(),
+  pointValue: integer("point_value").notNull(),
+  themeAssociation: text("theme_association").notNull(), // Which story theme it belongs to
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertTradingCardSchema = createInsertSchema(tradingCards).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertTradingCard = z.infer<typeof insertTradingCardSchema>;
+export type TradingCard = typeof tradingCards.$inferSelect;
+
+// User card collection schema
+export const userCards = pgTable("user_cards", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(), // Reference to user
+  cardId: integer("card_id").notNull(), // Reference to trading card
+  acquiredAt: text("acquired_at").notNull(),
+  fromStoryId: integer("from_story_id"), // Which story completion earned this card
+});
+
+export const insertUserCardSchema = createInsertSchema(userCards).omit({
+  id: true,
+  acquiredAt: true,
+});
+
+export type InsertUserCard = z.infer<typeof insertUserCardSchema>;
+export type UserCard = typeof userCards.$inferSelect;
+
+// Card selection offer schema - represents the 3 cards offered after story completion
+export const cardSelectionSchema = z.object({
+  storyId: z.number(),
+  cards: z.array(z.number()), // Array of 3 card IDs
+});
+
+export type CardSelectionRequest = z.infer<typeof cardSelectionSchema>;
+
+// Card selection response schema
+export const cardSelectionResponseSchema = z.object({
+  cardId: z.number(),
+});
+
+export type CardSelectionResponse = z.infer<typeof cardSelectionResponseSchema>;
