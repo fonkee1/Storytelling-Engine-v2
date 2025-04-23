@@ -458,4 +458,8 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Import the DatabaseStorage implementation
+import { DatabaseStorage } from "./database-storage-fixed";
+
+// Create an instance of DatabaseStorage
+export const storage = new DatabaseStorage();
