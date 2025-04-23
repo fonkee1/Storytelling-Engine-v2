@@ -69,7 +69,19 @@ export default function Story() {
           </div>
         ) : story ? (
           <div className="max-w-3xl mx-auto">
-            <StoryDisplay story={story} />
+            {showCardSelection ? (
+              <CardSelection 
+                storyId={parseInt(params?.id || "0")} 
+                userId={userId} 
+                storyTheme={story.storyTheme}
+                onComplete={handleCardSelectionComplete}
+              />
+            ) : (
+              <StoryDisplay 
+                story={story} 
+                onComplete={handleStoryCompleted} 
+              />
+            )}
           </div>
         ) : null}
       </main>

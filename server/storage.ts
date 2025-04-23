@@ -135,7 +135,7 @@ export class MemStorage implements IStorage {
       favoriteAngel: insertStory.favoriteAngel || null,
       favoritePrayer: insertStory.favoritePrayer || null,
       messageValue: insertStory.messageValue || null,
-      suggestedMusic: insertStory.suggestedMusic || null,
+      suggestedMusic: insertStory.suggestedMusic ? [...insertStory.suggestedMusic] : null,
       createdAt: new Date().toISOString()
     };
     
@@ -169,7 +169,7 @@ export class MemStorage implements IStorage {
       imageUrl: insertCard.imageUrl,
       rarity: insertCard.rarity,
       cardType: insertCard.cardType,
-      achievements: insertCard.achievements || null,
+      achievements: insertCard.achievements ? [...insertCard.achievements] : null,
       pointValue: insertCard.pointValue,
       themeAssociation: insertCard.themeAssociation,
       createdAt: new Date().toISOString()

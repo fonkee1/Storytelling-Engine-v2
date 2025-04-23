@@ -3,12 +3,14 @@ import { Story } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Bookmark, Printer, Share2, Music } from "lucide-react";
 import AudioPlayer from "./audio-player";
+import { CheckCircle } from "lucide-react";
 
 interface StoryDisplayProps {
   story: Story;
+  onComplete?: () => void;
 }
 
-export default function StoryDisplay({ story }: StoryDisplayProps) {
+export default function StoryDisplay({ story, onComplete }: StoryDisplayProps) {
   const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
   
   const handlePrint = () => {
@@ -75,6 +77,13 @@ export default function StoryDisplay({ story }: StoryDisplayProps) {
   // Split content into paragraphs for better display
   const paragraphs = story.content.split('\n\n');
   
+  // Handle story completion
+  const handleFinishStory = () => {
+    if (onComplete) {
+      onComplete();
+    }
+  };
+  
   // Music tracks for the story
   const musicTracks = story.suggestedMusic || [
     "Angelic Lullaby",
@@ -131,7 +140,7 @@ export default function StoryDisplay({ story }: StoryDisplayProps) {
         <AudioPlayer track={selectedTrack || musicTracks[0]} />
       </div>
       
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 mb-8">
         {musicTracks.map((track, index) => (
           <Button
             key={index}
@@ -147,6 +156,19 @@ export default function StoryDisplay({ story }: StoryDisplayProps) {
           </Button>
         ))}
       </div>
+      
+      {onComplete && (
+        <div className="mt-10 flex justify-center">
+          <Button 
+            onClick={handleFinishStory}
+            className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white px-8 py-3 text-lg font-medium rounded-lg hover:opacity-90 transition-all transform hover:scale-105 flex items-center gap-2"
+            size="lg"
+          >
+            <CheckCircle className="h-5 w-5" />
+            Finish Story & Claim Reward Card
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
