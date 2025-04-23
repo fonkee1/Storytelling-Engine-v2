@@ -1,19 +1,35 @@
 import { useRoute } from "wouter";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 import Navbar from "@/components/navbar";
 import StoryDisplay from "@/components/story-display";
+import CardSelection from "@/components/card-selection";
 import Footer from "@/components/footer";
 
 export default function Story() {
   const [, params] = useRoute<{ id: string }>("/story/:id");
+  const [storyCompleted, setStoryCompleted] = useState(false);
+  const [showCardSelection, setShowCardSelection] = useState(false);
+  
+  // Temporary user ID for demo purposes - in a real app this would come from auth
+  const userId = 1;
   
   const { data: story, isLoading, error } = useQuery({
     queryKey: [`/api/stories/${params?.id}`],
     enabled: !!params?.id,
   });
+  
+  const handleStoryCompleted = () => {
+    setStoryCompleted(true);
+    setShowCardSelection(true);
+  };
+  
+  const handleCardSelectionComplete = () => {
+    setShowCardSelection(false);
+  };
   
   return (
     <div className="font-body bg-neutral-white text-neutral-dark min-h-screen">

@@ -48,7 +48,8 @@ export default function CardSelection({
         }
         
         const url = `/api/cards/random?${params.toString()}`;
-        const fetchedCards = await apiRequest<TradingCardType[]>(url);
+        const response = await fetch(url);
+        const fetchedCards = await response.json();
         
         // Let the shuffle animation play for a bit
         setTimeout(() => {
@@ -82,7 +83,8 @@ export default function CardSelection({
       setIsClaiming(true);
       
       // Make API call to add card to user collection
-      await apiRequest(`/api/user/${userId}/cards`, {
+      const url = `/api/user/${userId}/cards`;
+      const options = {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -91,7 +93,9 @@ export default function CardSelection({
           cardId: selectedCardId,
           fromStoryId: storyId
         })
-      });
+      };
+      
+      await fetch(url, options);
       
       // Update UI to show success
       setIsComplete(true);
