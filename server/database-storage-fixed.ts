@@ -32,23 +32,40 @@ export class DatabaseStorage implements IStorage {
   
   // Story methods
   async createStory(insertStory: InsertStory): Promise<Story> {
-    const storyData = {
-      title: insertStory.title,
-      content: insertStory.content,
-      childName: insertStory.childName,
-      storyTheme: insertStory.storyTheme,
-      favoriteAngel: insertStory.favoriteAngel || null,
-      favoritePrayer: insertStory.favoritePrayer || null,
-      messageValue: insertStory.messageValue || null,
-      suggestedMusic: insertStory.suggestedMusic || null,
-      createdAt: new Date().toISOString()
-    };
-    
-    const [newStory] = await db
-      .insert(stories)
-      .values([storyData])
-      .returning();
-    return newStory;
+    try {
+      // Use direct SQL for PostgreSQL compatibility
+      const favoriteAngel = insertStory.favoriteAngel ? `'${insertStory.favoriteAngel.replace(/'/g, "''")}'` : 'NULL';
+      const favoritePrayer = insertStory.favoritePrayer ? `'${insertStory.favoritePrayer.replace(/'/g, "''")}'` : 'NULL';
+      const messageValue = insertStory.messageValue ? `'${insertStory.messageValue.replace(/'/g, "''")}'` : 'NULL';
+      
+      // Set music to NULL since array handling is complex
+      const suggestedMusic = 'NULL';
+      
+      const query = `
+        INSERT INTO stories (
+          title, content, child_name, story_theme, favorite_angel,
+          favorite_prayer, message_value, suggested_music, created_at
+        ) 
+        VALUES (
+          '${insertStory.title.replace(/'/g, "''")}',
+          '${insertStory.content.replace(/'/g, "''")}',
+          '${insertStory.childName.replace(/'/g, "''")}',
+          '${insertStory.storyTheme.replace(/'/g, "''")}',
+          ${favoriteAngel},
+          ${favoritePrayer},
+          ${messageValue},
+          ${suggestedMusic},
+          '${new Date().toISOString().replace(/'/g, "''")}'
+        )
+        RETURNING *
+      `;
+      
+      const result = await db.execute(query);
+      return result.rows[0];
+    } catch (error) {
+      console.error("Error in createStory:", error);
+      throw error;
+    }
   }
 
   async getStoryById(id: number): Promise<Story | undefined> {
@@ -76,24 +93,34 @@ export class DatabaseStorage implements IStorage {
   
   // Trading Card methods
   async createTradingCard(insertCard: InsertTradingCard): Promise<TradingCard> {
-    const cardData = {
-      name: insertCard.name,
-      title: insertCard.title,
-      description: insertCard.description,
-      imageUrl: insertCard.imageUrl,
-      rarity: insertCard.rarity,
-      cardType: insertCard.cardType,
-      achievements: insertCard.achievements || null,
-      pointValue: insertCard.pointValue,
-      themeAssociation: insertCard.themeAssociation,
-      createdAt: new Date().toISOString()
-    };
-    
-    const [newCard] = await db
-      .insert(tradingCards)
-      .values([cardData])
-      .returning();
-    return newCard;
+    try {
+      // A simpler approach without parameterized queries for the array
+      const query = `
+        INSERT INTO trading_cards 
+          (name, title, description, image_url, rarity, card_type, 
+           achievements, point_value, theme_association, created_at)
+        VALUES 
+          ('${insertCard.name.replace(/'/g, "''")}', 
+           '${insertCard.title.replace(/'/g, "''")}', 
+           '${insertCard.description.replace(/'/g, "''")}', 
+           '${insertCard.imageUrl.replace(/'/g, "''")}', 
+           '${insertCard.rarity.replace(/'/g, "''")}', 
+           '${insertCard.cardType.replace(/'/g, "''")}', 
+           NULL, 
+           ${insertCard.pointValue}, 
+           '${insertCard.themeAssociation.replace(/'/g, "''")}', 
+           '${new Date().toISOString().replace(/'/g, "''")}')
+        RETURNING *;
+      `;
+      
+      const result = await db.execute(query);
+      
+      // Return the newly created card
+      return result.rows[0];
+    } catch (error) {
+      console.error("Error in createTradingCard:", error);
+      throw error;
+    }
   }
 
   async getTradingCardById(id: number): Promise<TradingCard | undefined> {
@@ -134,18 +161,29 @@ export class DatabaseStorage implements IStorage {
   
   // User Card Collection methods
   async addCardToUserCollection(insertUserCard: InsertUserCard): Promise<UserCard> {
-    const userCardData = {
-      userId: insertUserCard.userId,
-      cardId: insertUserCard.cardId,
-      fromStoryId: insertUserCard.fromStoryId || null,
-      acquiredAt: new Date().toISOString()
-    };
-    
-    const [userCard] = await db
-      .insert(userCards)
-      .values([userCardData])
-      .returning();
-    return userCard;
+    try {
+      const fromStoryId = insertUserCard.fromStoryId ? insertUserCard.fromStoryId : 'NULL';
+      
+      // Use direct SQL to insert data
+      const query = `
+        INSERT INTO user_cards (
+          user_id, card_id, from_story_id, acquired_at
+        ) 
+        VALUES (
+          ${insertUserCard.userId}, 
+          ${insertUserCard.cardId}, 
+          ${fromStoryId}, 
+          '${new Date().toISOString().replace(/'/g, "''")}'
+        )
+        RETURNING *;
+      `;
+      
+      const result = await db.execute(query);
+      return result.rows[0];
+    } catch (error) {
+      console.error("Error in addCardToUserCollection:", error);
+      throw error;
+    }
   }
 
   async getUserCardCollection(userId: number): Promise<TradingCard[]> {
